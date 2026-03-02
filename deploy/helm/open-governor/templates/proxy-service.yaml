@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-proxy
+  labels:
+    app: open-governor
+    component: proxy
+    environment: {{ .Values.global.env }}
+spec:
+  type: ClusterIP
+  ports:
+    - port: {{ .Values.proxy.port }}
+      targetPort: {{ .Values.proxy.port }}
+      protocol: TCP
+  selector:
+    app: open-governor
+    component: proxy

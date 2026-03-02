@@ -1,0 +1,16 @@
+bin/
+.git/
+.env
+*.log
+node_modules/
+dashboard/node_modules/
+dashboard/.next/
+finops/__pycache__/
+finops/.venv/
+.venv/
+__pycache__/
+*.pyc
+.cursor/
+.github/
+*.md
+!README.md

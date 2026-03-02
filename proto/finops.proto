@@ -1,0 +1,65 @@
+syntax = "proto3";
+
+package governor.finops;
+
+option go_package = "github.com/open-governor/open-governor/internal/finops/pb";
+
+service FinOpsService {
+  rpc GetCostSummary(CostSummaryRequest) returns (CostSummaryResponse);
+  rpc GetBurnRate(BurnRateRequest) returns (BurnRateResponse);
+  rpc ListKillSwitchRules(KillSwitchListRequest) returns (KillSwitchListResponse);
+}
+
+message CostSummaryRequest {
+  string scope = 1;
+  string scope_id = 2;
+  string interval = 3;
+  int64 from_timestamp = 4;
+  int64 to_timestamp = 5;
+}
+
+message CostSummaryResponse {
+  double total_cost = 1;
+  int64 total_tokens = 2;
+  int64 request_count = 3;
+  repeated CostDataPoint data_points = 4;
+}
+
+message CostDataPoint {
+  int64 timestamp = 1;
+  double cost = 2;
+  int64 tokens = 3;
+  int64 requests = 4;
+}
+
+message BurnRateRequest {
+  string agent_id = 1;
+  string window = 2;
+}
+
+message BurnRateResponse {
+  double current_rate = 1;
+  double predicted_rate = 2;
+  double budget_remaining = 3;
+  int64 estimated_depletion_seconds = 4;
+  string severity = 5;
+}
+
+message KillSwitchListRequest {
+  string scope = 1;
+  string scope_id = 2;
+}
+
+message KillSwitchListResponse {
+  repeated KillSwitchRule rules = 1;
+}
+
+message KillSwitchRule {
+  string id = 1;
+  string scope = 2;
+  string scope_id = 3;
+  double threshold_amount = 4;
+  string threshold_window = 5;
+  string action = 6;
+  bool enabled = 7;
+}

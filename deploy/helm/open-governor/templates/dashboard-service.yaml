@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "open-governor.fullname" . }}-dashboard
+  labels:
+    {{- include "open-governor.labels" . | nindent 4 }}
+    app.kubernetes.io/component: dashboard
+spec:
+  type: ClusterIP
+  ports:
+    - port: {{ .Values.dashboard.port }}
+      targetPort: {{ .Values.dashboard.port }}
+      protocol: TCP
+  selector:
+    {{- include "open-governor.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: dashboard

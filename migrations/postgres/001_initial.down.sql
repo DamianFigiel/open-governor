@@ -1,0 +1,8 @@
+DROP TABLE IF EXISTS kill_switch_rules;
+DROP TABLE IF EXISTS hitl_approvals;
+DROP TABLE IF EXISTS credentials;
+DROP TABLE IF EXISTS policies;
+DROP TABLE IF EXISTS agent_versions;
+DROP TABLE IF EXISTS agents;
+DROP TABLE IF EXISTS projects;
+DROP TABLE IF EXISTS teams;

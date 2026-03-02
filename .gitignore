@@ -1,0 +1,50 @@
+# Environment & secrets
+.env
+*.pem
+*.key
+
+# Go binaries (compiled in project root by `go build`)
+/api
+/audit
+/proxy
+/registry
+/bin/
+
+# Dashboard
+dashboard/node_modules/
+dashboard/.next/
+dashboard/tsconfig.tsbuildinfo
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+finops/__pycache__/
+finops/.venv/
+finops/cost/__pycache__/
+finops/forecasting/__pycache__/
+finops/killswitch/__pycache__/
+
+# Docker volumes (if stored locally)
+deploy/pg_data/
+deploy/ch_data/
+deploy/redis_data/
+deploy/nats_data/
+
+# IDE / OS
+.cursor/
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Test artifacts
+coverage.out
+coverage.html

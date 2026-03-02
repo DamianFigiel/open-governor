@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "open-governor.fullname" . }}-audit
+  labels:
+    {{- include "open-governor.labels" . | nindent 4 }}
+    app.kubernetes.io/component: audit
+spec:
+  replicas: {{ .Values.audit.replicas }}
+  selector:
+    matchLabels:
+      {{- include "open-governor.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: audit
+  template:
+    metadata:
+      labels:
+        {{- include "open-governor.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: audit
+    spec:
+      containers:
+        - name: audit
+          image: "{{ .Values.audit.image.repository }}:{{ .Values.audit.image.tag }}"
+          imagePullPolicy: {{ .Values.audit.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.audit.port }}
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: {{ include "open-governor.fullname" . }}-config
+            - secretRef:
+                name: {{ include "open-governor.fullname" . }}-secret
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: {{ .Values.audit.port }}
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: {{ .Values.audit.port }}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.audit.resources | nindent 12 }}

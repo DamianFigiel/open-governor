@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "open-governor.fullname" . }}-finops
+  labels:
+    {{- include "open-governor.labels" . | nindent 4 }}
+    app.kubernetes.io/component: finops
+spec:
+  replicas: {{ .Values.finops.replicas }}
+  selector:
+    matchLabels:
+      {{- include "open-governor.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: finops
+  template:
+    metadata:
+      labels:
+        {{- include "open-governor.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: finops
+    spec:
+      containers:
+        - name: finops
+          image: "{{ .Values.finops.image.repository }}:{{ .Values.finops.image.tag }}"
+          imagePullPolicy: {{ .Values.finops.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.finops.port }}
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: {{ include "open-governor.fullname" . }}-config
+            - secretRef:
+                name: {{ include "open-governor.fullname" . }}-secret
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: {{ .Values.finops.port }}
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: {{ .Values.finops.port }}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.finops.resources | nindent 12 }}

@@ -1,0 +1,187 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: governor
+      POSTGRES_PASSWORD: governor_secret
+      POSTGRES_DB: open_governor
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./init/postgres:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U governor"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24-alpine
+    environment:
+      CLICKHOUSE_DB: open_governor
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    volumes:
+      - ch_data:/var/lib/clickhouse
+      - ./init/clickhouse:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "clickhouse-client", "--query", "SELECT 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  nats:
+    image: nats:2-alpine
+    command: ["-js", "-m", "8222"]
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    volumes:
+      - nats_data:/data
+    healthcheck:
+      test: ["CMD", "sh", "-c", "wget -qO- http://localhost:8222/healthz || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  proxy:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        SERVICE: proxy
+    ports:
+      - "8080:8080"
+    env_file:
+      - ../.env
+    environment:
+      GOVERNOR_ENV: dev
+      PROXY_PORT: "8080"
+      NATS_URL: nats://nats:4222
+      POSTGRES_HOST: postgres
+      REDIS_HOST: redis
+      CLICKHOUSE_HOST: clickhouse
+      API_HOST: api
+      AUDIT_HOST: audit
+      REGISTRY_HOST: registry
+      LOG_LEVEL: debug
+    depends_on:
+      nats:
+        condition: service_healthy
+    restart: unless-stopped
+
+  registry:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        SERVICE: registry
+    ports:
+      - "8082:8082"
+    env_file:
+      - ../.env
+    environment:
+      GOVERNOR_ENV: dev
+      REGISTRY_PORT: "8082"
+      POSTGRES_HOST: postgres
+      NATS_URL: nats://nats:4222
+      API_HOST: api
+      LOG_LEVEL: debug
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        SERVICE: api
+    ports:
+      - "8081:8081"
+    env_file:
+      - ../.env
+    environment:
+      GOVERNOR_ENV: dev
+      API_PORT: "8081"
+      POSTGRES_HOST: postgres
+      LOG_LEVEL: debug
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  audit:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        SERVICE: audit
+    ports:
+      - "8083:8083"
+    environment:
+      GOVERNOR_ENV: dev
+      AUDIT_PORT: "8083"
+      NATS_URL: nats://nats:4222
+      CLICKHOUSE_HOST: clickhouse
+      LOG_LEVEL: debug
+    depends_on:
+      nats:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+    restart: unless-stopped
+
+  finops:
+    build:
+      context: ../finops
+      dockerfile: Dockerfile
+    ports:
+      - "8084:8084"
+    environment:
+      NATS_URL: nats://nats:4222
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_PORT: "8123"
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+    depends_on:
+      nats:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: ../dashboard
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://api:8081/api/v1
+      NEXT_PUBLIC_REGISTRY_URL: http://registry:8082/api/v1/registry
+    depends_on:
+      - api
+      - registry
+    restart: unless-stopped
+
+volumes:
+  pg_data:
+  ch_data:
+  redis_data:
+  nats_data:
